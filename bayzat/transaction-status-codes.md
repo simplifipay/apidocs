@@ -24,7 +24,7 @@ If you need to contact support, include the `transactionUuid` of the transaction
 
 | Code  | Description | Why it can happen | What you can do |
 | ----- | ----------- | ----------------- | --------------- |
-| `05`  | Card is not active | The card was issued but has not been activated yet. | Activate the card (physical cards use the activation OTP). |
+| `05`  | Card is not active | The card was issued but has not been activated yet. | Activate the card (physical cards use the activation OTP). If this is the card's first transaction, perform it as a 3-D Secure transaction. |
 | `06`  | Maximum amount for contactless transaction is exceeded : NFC_LIMIT_BREACH | The contactless amount is above the contactless limit. | Insert the card and enter the PIN instead of tapping, or pay a smaller amount. |
 | `12`  | Invalid Transaction : INTL_NA | The merchant is outside the card's country and international payments are turned off. | Turn on international payments in the card controls, then retry. |
 | `12`  | Invalid transaction | The merchant sent a transaction type that is not supported. | This type of payment isn't supported. Try paying a different way at the merchant, or contact support. |
