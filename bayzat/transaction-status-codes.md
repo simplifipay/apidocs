@@ -1,5 +1,3 @@
----
-
 # Transaction status codes and how to resolve declines
 
 Every transaction webhook carries three fields that describe the outcome:
