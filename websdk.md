@@ -2,7 +2,7 @@ The WebSDK shows the card holder's cards and sensitive card data (card number, C
 
 **SDK URL:** `https://{env}-virtualcard.simplifipay.com/simplifi-sdk/`
 
-## What the user sees (card dashboard)
+## What the user sees
 
 ```
 Sign in (MPIN / OTP / biometrics) → Dashboard → Card details · Change PIN · Transactions · Activate card
@@ -24,14 +24,16 @@ Same token as the KYC SDK. Your backend mints it for the customer (never in the 
 1. [Login to generate JWT token](apidog://link/endpoint/43566162)
 2. [Login to generate SDK Admin JWT token](apidog://link/endpoint/43566163), using the token from step 1 and the customer's `userUuid`
 
-The SDK token is valid for **5 minutes**, so your app must also answer token refresh requests (see [Session and token refresh](#session-and-token-refresh)).
+The SDK token is valid for **5 minutes**, so your app must also answer token refresh requests (see [Token refresh](#token-refresh)).
 
 ## Quick start
 
 1. Load the SDK URL in a WebView (append `?platform=webview`) or in an iframe.
-2. Wait for `SIMPLIFI_SDK_READY`.
-3. Reply with `SIMPLIFI_SDK_CONFIG` containing the token, the user ID and `action: "card_dashboard"`.
+2. Wait for the `SIMPLIFI_SDK_READY` message.
+3. Reply with `SIMPLIFI_SDK_CONFIG`, containing the SDK token, the user ID and `action: "card_dashboard"`.
 4. Answer every `SDK_REQUEST_FRESH_TOKEN` with a newly minted token.
+
+> **`action` is always `card_dashboard`** for this SDK.
 
 Never send the config before `SIMPLIFI_SDK_READY`; the message is lost.
 
@@ -49,47 +51,79 @@ Never send the config before `SIMPLIFI_SDK_READY`; the message is lost.
 }
 ```
 
-| Field | Required | Description |
+### Required fields
+
+| Field | Description |
+|---|---|
+| `token` | The SDK token minted by your backend for this user. |
+| `userId` | The user's 36-character UUID. Must match the token's user. |
+| `action` | Always `card_dashboard`. |
+
+### Optional fields
+
+| Field | Example | Description |
 |---|---|---|
-| `token` | yes | SDK token minted by your backend for this user. |
-| `userId` | yes | The user's 36-character UUID. Must match the token's user. |
-| `action` | yes | Always `card_dashboard`. |
-| `cardId` | no | Card UUID to open the dashboard on. Without it the dashboard opens on the user's first card. |
-| `primaryColor`, `onPrimaryColor`, `accentColor`, `backgroundColor`, `textColor`, `borderRadius` | no | Theme. Same fields as the KYC SDK guide. |
-| `companyName` | no | Your brand name, shown on the card tiles. |
-| `fontUrl`, `fontFamily` | no | Custom font. Same rules as the KYC SDK guide. |
-| `deviceId`, `biometricSupported` | no | Enable biometric sign-in. See **Biometrics with the SimpliFi SDK**. |
+| `cardId` | `<card uuid>` | Card to open the dashboard on. Without it the dashboard opens on the user's first card. |
+| `primaryColor` | `#0F172A` | Buttons and highlights. |
+| `onPrimaryColor` | `#FFFFFF` | Text and icons on primary buttons. Picked automatically if omitted. |
+| `accentColor` | `#2563EB` | Accent colour. |
+| `backgroundColor` | `#FFFFFF` | Page background. |
+| `textColor` | `#0F172A` | Main text colour. |
+| `borderRadius` | `12px` | Corner radius of buttons and cards. |
+| `companyName` | `Acme` | Your brand name, shown on the card tiles. |
+| `fontUrl` | `https://assets.example.com/brand.woff2` | Your brand font. See [Custom font](#custom-font). |
+| `fontFamily` | `Mulish` | Fallback font: `Mulish` (default), `System` or `Arial`. |
+| `deviceId` | `<stable per-install id>` | Required for biometrics. |
+| `biometricSupported` | `"true"` | Required for biometrics. A string, not a boolean. |
+
+### Custom font
+
+- `fontUrl` must be a direct **HTTPS** link to a font file (WOFF2 recommended). The font server must allow the SDK origin through CORS.
+- One file is loaded and used for all SDK text. Bold text uses the same file.
+- Until the font loads, or if it fails, the SDK uses `fontFamily`, so the screens always render.
 
 ## Messages
 
+Every message is a JSON object. Messages from the SDK have `source: "simplifi-sdk"`; messages you send must have `source: "simplifi-parent"`.
+
 ### SDK → your app
 
-| eventName | Meaning |
-|---|---|
-| `SIMPLIFI_SDK_READY` | SDK loaded. Send the config now. |
-| `SIMPLIFI_SDK_CONFIG_ACK` | Config accepted. Hide your loader. |
-| `SIMPLIFI_SDK_CONFIG_ERROR` | Config rejected (`errorCode`: `INVALID_SDK_CONFIG`). Check the payload. |
-| `SDK_FLOW_RESULT` | A flow finished: `flow` (for example `CARD_DASHBOARD`), `status` (`SUCCESS` / `FAILURE`), `message`, `errorCode?`. For the dashboard, `SUCCESS` is sent when the user has signed in. |
-| `SDK_REQUEST_FRESH_TOKEN` | Session expired. Reply with a new token. |
-| `SDK_BIOMETRIC_ENROLL_KEY_REQUEST`, `SDK_BIOMETRIC_SIGN_REQUEST` | Biometrics only. |
-| `SIMPLIFI_SDK_ERROR` | Unexpected SDK error. Log it and offer a reload. |
-| `SIMPLIFI_SDK_RESIZE` | Web iframe only: content height changed (`height`). WebViews can ignore it. |
+| eventName | Fields | Meaning |
+|---|---|---|
+| `SIMPLIFI_SDK_READY` | | SDK loaded. Send the config now. |
+| `SIMPLIFI_SDK_CONFIG_ACK` | `message` | Config accepted. Hide your loader. |
+| `SIMPLIFI_SDK_CONFIG_ERROR` | `message`, `errorCode` | Config rejected (`INVALID_SDK_CONFIG`). Check the payload. |
+| `SDK_FLOW_RESULT` | `flow`, `status`, `message`, `errorCode?` | `flow` is `CARD_DASHBOARD`. `SUCCESS` is sent when the user has signed in. |
+| `SDK_REQUEST_FRESH_TOKEN` | `requestId` | Session expired. Reply with a new token. |
+| `SDK_BIOMETRIC_ENROLL_KEY_REQUEST` | `requestId` | Biometrics only. Generate a key pair. |
+| `SDK_BIOMETRIC_SIGN_REQUEST` | `jti`, `challenge` | Biometrics only. Sign the challenge. |
+| `SIMPLIFI_SDK_ERROR` | `message`, `errorCode` | Unexpected SDK error. Log it and offer a reload. |
+| `SIMPLIFI_SDK_RESIZE` | `height` | Web iframe only: content height changed. WebViews can ignore it. |
 
 ### Your app → SDK
 
-| eventName | Reply to |
-|---|---|
-| `SIMPLIFI_SDK_CONFIG` | `SIMPLIFI_SDK_READY` |
-| `SDK_FRESH_TOKEN_RESULT` (`requestId`, `token` or `error`) | `SDK_REQUEST_FRESH_TOKEN` |
-| `SDK_BIOMETRIC_ENROLL_KEY_RESULT`, `SDK_BIOMETRIC_SIGN_RESULT` | the biometric requests |
+| eventName | Fields | Reply to |
+|---|---|---|
+| `SIMPLIFI_SDK_CONFIG` | `payload` | `SIMPLIFI_SDK_READY` |
+| `SDK_FRESH_TOKEN_RESULT` | `requestId`, `token` or `error` | `SDK_REQUEST_FRESH_TOKEN` |
+| `SDK_BIOMETRIC_ENROLL_KEY_RESULT` | `requestId`, `publicKey` or `error` | `SDK_BIOMETRIC_ENROLL_KEY_REQUEST` |
+| `SDK_BIOMETRIC_SIGN_RESULT` | `jti`, `signature` or `error` | `SDK_BIOMETRIC_SIGN_REQUEST` |
 
-Reply within **15 seconds**, using the same `requestId` or `jti`.
+Reply within **15 seconds**, using the same `requestId` or `jti`. After that the SDK treats the request as failed.
 
-## Session and token refresh
+## Token refresh
 
-- A signed-in session lasts 15 minutes, and the SDK locks after 10 minutes without activity.
-- When the session expires the SDK sends `SDK_REQUEST_FRESH_TOKEN { requestId }`.
-- Mint a new SDK token on your backend for the **same user** and reply with `SDK_FRESH_TOKEN_RESULT { requestId, token }`. A token for another user is rejected.
+```json
+// SDK → your app
+{ "source": "simplifi-sdk", "eventName": "SDK_REQUEST_FRESH_TOKEN", "requestId": "…" }
+
+// your app → SDK
+{ "source": "simplifi-parent", "eventName": "SDK_FRESH_TOKEN_RESULT", "requestId": "…", "token": "NEW_SDK_TOKEN" }
+```
+
+Mint the new token on your backend for the **same user** and reply within 15 seconds. A token for a different user is rejected. If you cannot mint one, send `"error"` instead of `"token"`.
+
+A signed-in session lasts 15 minutes, and the SDK locks after 10 minutes without activity.
 
 ## Flutter (WebView) integration
 
@@ -158,6 +192,8 @@ Future<void> onSdkMessage(JavaScriptMessage message) async {
 }
 ```
 
+WebView checklist:
+
 - `?platform=webview` is required in a WebView. Without it the SDK sends no events (`SIMPLIFI_SDK_READY`, results, token refresh) to your app.
 - Register the `SimplifiSDKChannel` channel and re-inject the listener on **every** page load.
 - The SDK handles its own screens and back navigation. Your app's back button should close the WebView, not step through SDK screens.
@@ -191,6 +227,12 @@ window.addEventListener('message', async (e) => {
   }
 });
 ```
+
+## Biometrics (optional)
+
+The dashboard can let the user sign in with Face ID / fingerprint. It only does so when your config includes `deviceId` and `biometricSupported: "true"` and your app answers the two biometric messages. Without them the user signs in with their MPIN or an OTP.
+
+How to set it up is explained in **Biometrics with the SimpliFi SDK**. The same setup works for the KYC SDK.
 
 ## Security
 

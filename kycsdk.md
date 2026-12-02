@@ -1,5 +1,3 @@
-# SimpliFi KYC SDK Integration Guide
-
 The KYC SDK runs identity verification (provider: Mawarid) and the account security setup inside your app. You load one SimpliFi page, send it a config message, and listen for the result. All screens are built and hosted by SimpliFi.
 
 **SDK URL:** `https://{env}-virtualcard.simplifipay.com/simplifi-sdk/`
@@ -43,6 +41,8 @@ The SDK token is valid for **5 minutes**, so your app must also answer token ref
 3. Reply with `SIMPLIFI_SDK_CONFIG`, containing the SDK token, the user ID and `action: "initiate_kyc"`.
 4. Answer every `SDK_REQUEST_FRESH_TOKEN` with a newly minted token.
 5. Read `SDK_FLOW_RESULT` for the outcome. On `SUCCESS`, keep the SDK open until the user closes it.
+
+> **`action` is always `initiate_kyc`** for this SDK.
 
 Never send the config before `SIMPLIFI_SDK_READY`; the message is lost.
 
