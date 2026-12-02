@@ -17,15 +17,6 @@ Sign in (MPIN / OTP / biometrics) → Dashboard → Card details · Change PIN �
 | Transactions | Recent activity for the selected card. |
 | Activate card | Shown for a physical card that is not active yet. |
 
-## Actions
-
-| action | Use it for |
-|---|---|
-| `card_dashboard` | **Recommended.** The full card experience above. `cardId` is optional; without it the dashboard opens on the user's first card. |
-| `view_card_detail` | Only reveal the card number and CVV of one card. Needs `cardId`. |
-| `set_pin` | Only set the PIN of one physical card. Needs `cardId`. |
-| `activate_card` | Only activate one physical card. Needs `cardId`. |
-
 ## Get an SDK token
 
 Same token as the KYC SDK. Your backend mints it for the customer (never in the app):
@@ -62,8 +53,8 @@ Never send the config before `SIMPLIFI_SDK_READY`; the message is lost.
 |---|---|---|
 | `token` | yes | SDK token minted by your backend for this user. |
 | `userId` | yes | The user's 36-character UUID. Must match the token's user. |
-| `action` | yes | See [Actions](#actions). |
-| `cardId` | for single-card actions | Card UUID. Optional for `card_dashboard`. |
+| `action` | yes | Always `card_dashboard`. |
+| `cardId` | no | Card UUID to open the dashboard on. Without it the dashboard opens on the user's first card. |
 | `primaryColor`, `onPrimaryColor`, `accentColor`, `backgroundColor`, `textColor`, `borderRadius` | no | Theme. Same fields as the KYC SDK guide. |
 | `companyName` | no | Your brand name, shown on the card tiles. |
 | `fontUrl`, `fontFamily` | no | Custom font. Same rules as the KYC SDK guide. |
@@ -78,7 +69,7 @@ Never send the config before `SIMPLIFI_SDK_READY`; the message is lost.
 | `SIMPLIFI_SDK_READY` | SDK loaded. Send the config now. |
 | `SIMPLIFI_SDK_CONFIG_ACK` | Config accepted. Hide your loader. |
 | `SIMPLIFI_SDK_CONFIG_ERROR` | Config rejected (`errorCode`: `INVALID_SDK_CONFIG`). Check the payload. |
-| `SDK_FLOW_RESULT` | A flow finished: `flow` (for example `CARD_DASHBOARD`, `ACTIVATE_CARD`, `SET_PIN`), `status` (`SUCCESS` / `FAILURE`), `message`, `errorCode?`. For the dashboard, `SUCCESS` is sent when the user has signed in. |
+| `SDK_FLOW_RESULT` | A flow finished: `flow` (for example `CARD_DASHBOARD`), `status` (`SUCCESS` / `FAILURE`), `message`, `errorCode?`. For the dashboard, `SUCCESS` is sent when the user has signed in. |
 | `SDK_REQUEST_FRESH_TOKEN` | Session expired. Reply with a new token. |
 | `SDK_BIOMETRIC_ENROLL_KEY_REQUEST`, `SDK_BIOMETRIC_SIGN_REQUEST` | Biometrics only. |
 | `SIMPLIFI_SDK_ERROR` | Unexpected SDK error. Log it and offer a reload. |
