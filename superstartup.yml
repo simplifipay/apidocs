@@ -567,51 +567,6 @@ paths:
                   - $ref: '#/components/schemas/Error30004'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
-  /v1/card/{uuid}/activate:
-    post:
-      tags:
-        - 'Card'
-      summary: Activate a Virtual Card
-      description: |-
-        Activates a **virtual** card that is in `ISSUED` status. No request body.
-
-        Call this from your backend with a CLIENT_ADMIN token. Card holders cannot activate virtual cards themselves; in the SDK an issued virtual card shows a message asking the user to contact support.
-
-        **Activation is asynchronous.** A `200` means the request was accepted, not that the card is active yet. If maker/checker approval is enabled for card activation on your company, the request waits for approval first. When activation completes you receive the **Card Activation webhook** (`CARD_ACTIVATION`, `eventPayload.status` = `ACTIVATED`), and Get Card Details returns `cardStatus` = `ACTIVATED`.
-
-        Until it is activated, a virtual card stays `ISSUED`: card details, PIN and transactions are not available for it.
-
-        | Error code | When |
-        |---|---|
-        | `30044` | The card is not virtual. Physical cards are activated by the card holder in the SDK. |
-        | `30001` | The card is already activated. |
-        | `30006` | The card is not in `ISSUED` status yet. |
-        | `30004` | Card not found. |
-      parameters:
-        - $ref: '#/components/parameters/jwtTokenParam'
-        - $ref: '#/components/parameters/requestUuidParam'
-        - name: uuid
-          in: path
-          schema:
-            type: string
-          description: |-
-            This field contains a unique identifier of the card.
-          required: true
-      responses:
-        '200':
-          description: OK
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/Error30044'
-                  - $ref: '#/components/schemas/Error30001'
-                  - $ref: '#/components/schemas/Error30006'
-                  - $ref: '#/components/schemas/Error30004'
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
   /v1/card/{uuid}/status:
     post:
       tags:

@@ -15,7 +15,7 @@ Sign in (MPIN / OTP / biometrics) → Dashboard → Card details · Change PIN �
 | Card details | Card number, expiry and CVV, revealed on request. |
 | Change PIN | Physical cards only. |
 | Transactions | Recent activity for the selected card. |
-| Activate card | Shown for a physical card that is not active yet. A virtual card that is not active shows a message asking the user to contact support; activate it from your backend with **Activate a Virtual Card**. |
+| Activate card | Shown for a physical card that is not active yet. |
 
 ## Actions
 

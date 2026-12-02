@@ -106,7 +106,7 @@ Use `PHYSICAL` for a physical card. SimpliFi selects the card program automatica
 
 > **Continue when** the `CARD_ISSUANCE` webhook reports `requestStatus: "SUCCESS"` for the card. You can then open the dashboard, or request another card with the same API within your configured limits.
 
-**Activating cards:** a new card starts in `ISSUED` status. Customers activate **physical** cards themselves in the card dashboard. **Virtual** cards are activated by your backend with **Activate a Virtual Card**; until then the dashboard asks the customer to contact support.
+**Activating cards:** a new card starts in `ISSUED` status. Customers activate **physical** cards themselves in the card dashboard.
 
 ---
 

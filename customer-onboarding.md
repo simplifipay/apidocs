@@ -22,7 +22,7 @@ The wallet holds the customer's whole balance. **All of the customer's cards spe
   <Step title="Card Issuance">
 After the Account Provisioned webhook arrives with `requestStatus` = `SUCCESS`, SuperChat calls **Create a Card**, specifying whether the customer needs a virtual or a physical card.
 
-**Physical cards** are activated by the customer inside the card dashboard SDK. **Virtual cards** are activated by SuperChat's backend with **Activate a Virtual Card**; until then, the card dashboard asks the customer to contact support.
+**Physical cards** are activated by the customer inside the card dashboard SDK.
   </Step>
   <Step title="Card Usage">
 The customer views their balance and cards, reveals card details, changes the PIN (physical cards) and sees transactions in the card dashboard SDK (see **SimpliFi WebSDK Integration Guide**). Card authorizations are approved against the shared wallet balance.
