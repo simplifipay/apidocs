@@ -135,7 +135,7 @@ The dashboard brings the customer's cards together in one place. Customers confi
   <img src="https://api.apidog.com/api/v1/projects/1379561/resources/388898/image-preview" alt="Confirm with MPIN or biometrics" width="280" />
 </Frame>
 <Frame caption="Card dashboard">
-  <img src="https://api.apidog.com/api/v1/projects/1379561/resources/388899/image-preview" alt="Card dashboard" width="280" />
+  <img src="https://api.apidog.com/api/v1/projects/1379561/resources/388942/image-preview" alt="Card dashboard" width="280" />
 </Frame>
 <Frame caption="Card details">
   <img src="https://api.apidog.com/api/v1/projects/1379561/resources/388901/image-preview" alt="Card details" width="280" />
