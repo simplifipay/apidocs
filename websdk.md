@@ -1,271 +1,236 @@
-# Overview
+The WebSDK shows the card holder's cards and sensitive card data (card number, CVV, PIN) inside your app. The screens are served from SimpliFi so card data never touches your app or servers (PCI-DSS).
 
-The SimpliFi Virtual Card SDK allows you to securely display sensitive card information (PAN, CVV) and manage PINs within your application. To ensure PCI-DSS compliance, these details are rendered directly from SimpliFi servers via a secure web page.
+**SDK URL:** `https://{env}-virtualcard.simplifipay.com/simplifi-sdk/`
 
-**Base URL:** `https://{env}-virtualcard.simplifipay.com/simplifi-sdk/`
+## What the user sees
 
-### Parameters through postMessage
+```
+Sign in (MPIN / OTP / biometrics) → Dashboard → Card details · Change PIN · Transactions · Activate card
+```
 
-The SDK accepts credentials via `postMessage`. The message is delivered securely to the SDK page using the browser `postMessage` API after the SDK has fully loaded and signalled readiness.
+| Screen | What it does |
+|---|---|
+| Sign in | The user confirms it's them with their MPIN, an OTP, or biometrics if your app enabled them. |
+| Dashboard | Wallet balance and the user's cards. All cards share the same wallet balance. |
+| Card details | Card number, expiry and CVV, revealed on request. |
+| Change PIN | Physical cards only. |
+| Transactions | Recent activity for the selected card. |
+| Activate card | Shown for a physical card that is not active yet. |
 
-**The Handshake**
+## Get an SDK token
 
-1. Host loads the SDK URL in an iframe or WebView
-1. SDK mounts and sends `SIMPLIFI_SDK_READY` to the host
-1. Host receives `SIMPLIFI_SDK_READY` and sends `SIMPLIFI_SDK_CONFIG` with credentials
-1. SDK validates the config and sends `SIMPLIFI_SDK_CONFIG_ACK` (accepted) or `SIMPLIFI_SDK_CONFIG_ERROR` (rejected)
-1. On flow completion, SDK sends `SDK_FLOW_RESULT`
+Same token as the KYC SDK. Your backend mints it for the customer (never in the app):
 
-> **Important:** Never send credentials before receiving `SIMPLIFI_SDK_READY`. The SDK may not have mounted yet and the message will be lost.
+1. [Login to generate JWT token](apidog://link/endpoint/43566162)
+2. [Login to generate SDK Admin JWT token](apidog://link/endpoint/43566163), using the token from step 1 and the customer's `userUuid`
 
-**Config Payload**
+The SDK token is valid for **5 minutes**, so your app must also answer token refresh requests (see [Token refresh](#token-refresh)).
 
-Sent to the SDK after it signals readiness via `SIMPLIFI_SDK_READY`.
+## Quick start
 
-| Field        | Type   | Required | Description |
-|------------- | ------ | -------- | ----------- |
-| **token**    | String | Yes      | Bearer token obtained from the [Auth API](https://bayzat-docs.simplifipay.com/login-to-generate-jwt-token-31439162e0). |
-| **cardID**   | String | Yes      | The unique 36-character ID of the card to display. |
-| **userID**   | String | Yes      | The unique 36-character ID of the cardholder. |
-| **action**   | String | Yes      | The operation to perform (see list below). |
+1. Load the SDK URL in a WebView (append `?platform=webview`) or in an iframe.
+2. Wait for the `SIMPLIFI_SDK_READY` message.
+3. Reply with `SIMPLIFI_SDK_CONFIG`, containing the SDK token, the user ID and `action: "card_dashboard"`.
+4. Answer every `SDK_REQUEST_FRESH_TOKEN` with a newly minted token.
 
-**Available Actions**
+> **`action` is always `card_dashboard`** for this SDK.
 
-| Action               | Description |
-| -------------------- | ----------- |
-| **view_card_detail** | Reveal Card Number and CVV |
-| **set_pin**          | Set a new PIN for Physical Card |
-| **activate_card**    | Activate a new physical Card |
+Never send the config before `SIMPLIFI_SDK_READY`; the message is lost.
 
-## Message Protocol
+## Config message
 
-The SDK and host communicate via `postMessage`. All messages are JSON objects.
-
-### SDK → Host
-
-| eventName                   | source            | Description |
-| --------------------------- | ----------------- | ----------- |
-| `SIMPLIFI_SDK_READY`        | `simplifi-sdk`    | SDK loaded and waiting for config |
-| `SIMPLIFI_SDK_CONFIG_ACK`   | `simplifi-sdk`    | Config accepted, SDK initialising |
-| `SIMPLIFI_SDK_CONFIG_ERROR` | `simplifi-sdk`    | Config rejected — check `errorCode` and `message` |
-| `SDK_FLOW_RESULT`           | `simplifi-sdk`    | Flow completed — check `status` (`SUCCESS`/`FAILURE`) and `flow` |
-
-### Host → SDK
-
-| eventName                   | source            | Description |
-| --------------------------- | ----------------- | ----------- |
-| `SIMPLIFI_SDK_CONFIG`       | `simplifi-parent` | Send config payload to SDK |
-
-**Config message**
 ```json
 {
   "source": "simplifi-parent",
   "eventName": "SIMPLIFI_SDK_CONFIG",
   "payload": {
-    "token": "YOUR_TOKEN",
-    "cardId": "YOUR_CARD_UUID",
-    "userId": "YOUR_USER_UUID",
-    "action": "view_card_detail"
+    "token": "SDK_TOKEN",
+    "userId": "USER_UUID",
+    "action": "card_dashboard"
   }
 }
 ```
 
-## Flutter Integration
+### Required fields
 
-### Dependency
+| Field | Description |
+|---|---|
+| `token` | The SDK token minted by your backend for this user. |
+| `userId` | The user's 36-character UUID. Must match the token's user. |
+| `action` | Always `card_dashboard`. |
+
+### Optional fields
+
+| Field | Example | Description |
+|---|---|---|
+| `cardId` | `<card uuid>` | Card to open the dashboard on. Without it the dashboard opens on the user's first card. |
+| `primaryColor` | `#0F172A` | Buttons and highlights. |
+| `onPrimaryColor` | `#FFFFFF` | Text and icons on primary buttons. Picked automatically if omitted. |
+| `accentColor` | `#2563EB` | Accent colour. |
+| `backgroundColor` | `#FFFFFF` | Page background. |
+| `textColor` | `#0F172A` | Main text colour. |
+| `borderRadius` | `12px` | Corner radius of buttons and cards. |
+| `companyName` | `Acme` | Your brand name, shown on the card tiles. |
+| `fontFamily` | `Mulish` | Font: `Mulish` (default), `System` or `Arial`. |
+| `deviceId` | `<stable per-install id>` | Required for biometrics. |
+| `biometricSupported` | `"true"` | Required for biometrics. A string, not a boolean. |
+
+## Messages
+
+Every message is a JSON object. Messages from the SDK have `source: "simplifi-sdk"`; messages you send must have `source: "simplifi-parent"`.
+
+### SDK → your app
+
+| eventName | Fields | Meaning |
+|---|---|---|
+| `SIMPLIFI_SDK_READY` | | SDK loaded. Send the config now. |
+| `SIMPLIFI_SDK_CONFIG_ACK` | `message` | Config accepted. Hide your loader. |
+| `SIMPLIFI_SDK_CONFIG_ERROR` | `message`, `errorCode` | Config rejected (`INVALID_SDK_CONFIG`). Check the payload. |
+| `SDK_FLOW_RESULT` | `flow`, `status`, `message`, `errorCode?` | `flow` is `CARD_DASHBOARD`. `SUCCESS` is sent when the user has signed in. |
+| `SDK_REQUEST_FRESH_TOKEN` | `requestId` | Session expired. Reply with a new token. |
+| `SDK_BIOMETRIC_ENROLL_KEY_REQUEST` | `requestId` | Biometrics only. Generate a key pair. |
+| `SDK_BIOMETRIC_SIGN_REQUEST` | `jti`, `challenge` | Biometrics only. Sign the challenge. |
+| `SIMPLIFI_SDK_ERROR` | `message`, `errorCode` | Unexpected SDK error. Log it and offer a reload. |
+| `SIMPLIFI_SDK_RESIZE` | `height` | Web iframe only: content height changed. WebViews can ignore it. |
+
+### Your app → SDK
+
+| eventName | Fields | Reply to |
+|---|---|---|
+| `SIMPLIFI_SDK_CONFIG` | `payload` | `SIMPLIFI_SDK_READY` |
+| `SDK_FRESH_TOKEN_RESULT` | `requestId`, `token` or `error` | `SDK_REQUEST_FRESH_TOKEN` |
+| `SDK_BIOMETRIC_ENROLL_KEY_RESULT` | `requestId`, `publicKey` or `error` | `SDK_BIOMETRIC_ENROLL_KEY_REQUEST` |
+| `SDK_BIOMETRIC_SIGN_RESULT` | `jti`, `signature` or `error` | `SDK_BIOMETRIC_SIGN_REQUEST` |
+
+Reply within **15 seconds**, using the same `requestId` or `jti`. After that the SDK treats the request as failed.
+
+## Token refresh
+
+```json
+// SDK → your app
+{ "source": "simplifi-sdk", "eventName": "SDK_REQUEST_FRESH_TOKEN", "requestId": "…" }
+
+// your app → SDK
+{ "source": "simplifi-parent", "eventName": "SDK_FRESH_TOKEN_RESULT", "requestId": "…", "token": "NEW_SDK_TOKEN" }
+```
+
+Mint the new token on your backend for the **same user** and reply within 15 seconds. A token for a different user is rejected. If you cannot mint one, send `"error"` instead of `"token"`.
+
+A signed-in session lasts 15 minutes, and the SDK locks after 10 minutes without activity.
+
+## Flutter (WebView) integration
 
 ```yaml
 dependencies:
   webview_flutter: ^4.0.0
 ```
 
-### Step 1 — Define SDK URL and origin
-
 ```dart
-final String sdkUrl = 'https://{env}-virtualcard.simplifipay.com/simplifi-sdk/';
-final String sdkOrigin = '${Uri.parse(sdkUrl).scheme}://${Uri.parse(sdkUrl).host}';
-```
-
-`sdkOrigin` scopes all postMessage communication to the SDK domain only. Derive it from `sdkUrl` — never hardcode it separately.
-
-### Step 2 — Set up WebViewController
-
-All three parts below are required. Missing any one will break the integration.
-
-```dart
+final sdkUrl = 'https://{env}-virtualcard.simplifipay.com/simplifi-sdk/';
+final sdkOrigin = Uri.parse(sdkUrl).origin;
 late final WebViewController controller;
+bool configSent = false;
 
-controller = WebViewController()
-  // Required: enable JavaScript
-  .setJavaScriptMode(JavaScriptMode.unrestricted)
-
-  // Required: register named channel — SDK sends all messages through this
-  .addJavaScriptChannel(
-    'SimplifiSDKChannel',
-    onMessageReceived: _onMessage,
-  )
-
-  // Required: inject bridge after page loads so SDK's window.postMessage
-  // events are forwarded into SimplifiSDKChannel above
-  .setNavigationDelegate(NavigationDelegate(
-    onPageFinished: (_) async {
-      await controller.runJavaScript('''
-        window.addEventListener("message", function(e) {
+void initSdk() {
+  controller = WebViewController()
+    ..setJavaScriptMode(JavaScriptMode.unrestricted)
+    ..addJavaScriptChannel('SimplifiSDKChannel', onMessageReceived: onSdkMessage)
+    ..setNavigationDelegate(NavigationDelegate(
+      // Re-inject after every page load.
+      onPageFinished: (_) => controller.runJavaScript('''
+        window.addEventListener("message", function (e) {
           if (e.origin !== "$sdkOrigin") return;
           try {
-            var d = typeof e.data === "string" ? e.data : JSON.stringify(e.data);
-            SimplifiSDKChannel.postMessage(d);
-          } catch(err) {}
+            SimplifiSDKChannel.postMessage(typeof e.data === "string" ? e.data : JSON.stringify(e.data));
+          } catch (err) {}
         });
-      ''');
-    },
-  ));
-```
+      '''),
+    ))
+    ..loadRequest(Uri.parse('$sdkUrl?platform=webview'));
+}
 
-### Step 3 — Load the SDK
+Future<void> postToSdk(Map<String, dynamic> message) =>
+    controller.runJavaScript('window.postMessage(${jsonEncode({'source': 'simplifi-parent', ...message})}, "$sdkOrigin");');
 
-Always append `?platform=webview` to the URL. This tells the SDK it is running inside a WebView and to use `SimplifiSDKChannel` instead of `window.parent`. Without this param the SDK will not send any events.
+Future<void> onSdkMessage(JavaScriptMessage message) async {
+  final data = jsonDecode(message.message) as Map<String, dynamic>;
+  if (data['source'] != 'simplifi-sdk') return;
 
-```dart
-controller.loadRequest(Uri.parse('$sdkUrl?platform=webview'));
-```
-
-Call this after the controller is fully configured in Step 2.
-
-### Step 4 — Handle incoming SDK messages
-
-The SDK sends four events. You must handle all of them.
-
-```dart
-void _onMessage(JavaScriptMessage message) {
-  try {
-    final data = jsonDecode(message.message) as Map<String, dynamic>;
-
-    // Always verify source before processing
-    if (data['source'] != 'simplifi-sdk') return;
-
-    switch (data['eventName']) {
-      case 'SIMPLIFI_SDK_READY':
-        // SDK has mounted and is waiting for config.
-        // Call _sendConfig() now — never before this event.
-        _sendConfig();
-        break;
-
-      case 'SIMPLIFI_SDK_CONFIG_ACK':
-        // SDK accepted the config and is initialising.
-        // Hide your loading spinner here.
-        break;
-
-      case 'SIMPLIFI_SDK_CONFIG_ERROR':
-        // SDK rejected the config.
-        // data['message']   → human-readable reason
-        // data['errorCode'] → machine-readable code
-        // Show an error state to the user.
-        break;
-
-      case 'SDK_FLOW_RESULT':
-        // A card flow completed.
-        // data['status']  → 'SUCCESS' or 'FAILURE'
-        // data['flow']    → 'ACTIVATE_CARD' | 'SET_PIN'
-        // data['message'] → human-readable result
-        break;
-    }
-  } catch (_) {}
+  switch (data['eventName']) {
+    case 'SIMPLIFI_SDK_READY':
+      if (configSent) return;
+      configSent = true;
+      await postToSdk({
+        'eventName': 'SIMPLIFI_SDK_CONFIG',
+        'payload': {
+          'token': await backend.mintSdkToken(userId), // minted on your backend
+          'userId': userId,
+          'action': 'card_dashboard',
+        },
+      });
+    case 'SDK_REQUEST_FRESH_TOKEN':
+      await postToSdk({
+        'eventName': 'SDK_FRESH_TOKEN_RESULT',
+        'requestId': data['requestId'],
+        'token': await backend.mintSdkToken(userId),
+      });
+    case 'SDK_FLOW_RESULT':
+      // data['flow'], data['status'] (SUCCESS / FAILURE), data['message'].
+      break;
+    case 'SIMPLIFI_SDK_CONFIG_ERROR':
+    case 'SIMPLIFI_SDK_ERROR':
+      // Show an error state and log data['errorCode'] / data['message'].
+      break;
+  }
 }
 ```
 
-### Step 5 — Send config to the SDK
+WebView checklist:
 
-Only called from inside the `SIMPLIFI_SDK_READY` handler. Never send config before the SDK signals ready — the message will be lost.
-Use a flag to ensure config is sent only once per session.
+- `?platform=webview` is required in a WebView. Without it the SDK sends no events (`SIMPLIFI_SDK_READY`, results, token refresh) to your app.
+- Register the `SimplifiSDKChannel` channel and re-inject the listener on **every** page load.
+- The SDK handles its own screens and back navigation. Your app's back button should close the WebView, not step through SDK screens.
 
-```dart
-bool _configSent = false;
-
-Future<void> _sendConfig() async {
-  if (_configSent) return;
-  _configSent = true;
-
-  final msg = jsonEncode({
-    'source':    'simplifi-parent',  // must be exactly this string
-    'eventName': 'SIMPLIFI_SDK_CONFIG',
-    'payload': {
-      'token':  token,   // Bearer token from Auth API
-      'cardId': cardId,  // 36-char card UUID
-      'userId': userId,  // 36-char user UUID
-      'action': action,  // 'view_card_detail' | 'set_pin' | 'activate_card'
-    },
-  });
-
-  await controller.runJavaScript('window.postMessage($msg, "$sdkOrigin");');
-}
-```
-
-### Step 6 — Timeout handling (Optional)
-
-The SDK should respond within a few seconds. Add a timeout in case the page fails to load or the WebView is blocked.
-
-```dart
-Timer? _readyTimeout;
-
-// Start timer before loading SDK (Step 3)
-_readyTimeout = Timer(const Duration(seconds: 10), () {
-  if (_configSent) return;
-  // SDK never became ready — show error state to user
-});
-
-// Cancel timer when SIMPLIFI_SDK_CONFIG_ACK is received (Step 4)
-_readyTimeout?.cancel();
-```
-
-## Web Integration
-To integrate this into a website (React, Vue, or plain HTML), use a standard **HTML iFrame**.
-1. **Create Element:** Add an `<iframe>` tag to your page structure.
-1. **Styling:** Ensure the iframe has sufficient height (approx. 600px) and width (100%) to display the card visually properly. No additional headers or authentication logic is needed inside the browser code; the token in the URL handles validation.
+## Web (iframe) integration
 
 ```html
-<iframe id="simplifi-sdk-frame"
-        style="width: 100%; height: 600px; border: none;"
-        allow="clipboard-write">
-</iframe>
+<iframe id="simplifi-sdk" style="width: 100%; height: 700px; border: none;" allow="clipboard-write"></iframe>
 ```
 
-```javascript
-const sdkUrl    = 'https://{env}-virtualcard.simplifipay.com/simplifi-sdk/';
+```js
+const sdkUrl = 'https://{env}-virtualcard.simplifipay.com/simplifi-sdk/';
 const sdkOrigin = new URL(sdkUrl).origin;
-const iframe    = document.getElementById('simplifi-sdk-frame');
+const frame = document.getElementById('simplifi-sdk');
+const send = (message) => frame.contentWindow.postMessage({ source: 'simplifi-parent', ...message }, sdkOrigin);
+frame.src = sdkUrl;
 
-iframe.src = sdkUrl;
-
-window.addEventListener('message', (e) => {
+window.addEventListener('message', async (e) => {
   if (e.origin !== sdkOrigin) return;
-  try {
-    const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-    if (data.source !== 'simplifi-sdk') return;
+  const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+  if (data?.source !== 'simplifi-sdk') return;
 
-    if (data.eventName === 'SIMPLIFI_SDK_READY') {
-      iframe.contentWindow.postMessage(JSON.stringify({
-        source:    'simplifi-parent',
-        eventName: 'SIMPLIFI_SDK_CONFIG',
-        payload:   {
-          token: 'YOUR_ACCESS_TOKEN',
-          cardId: 'YOUR_CARD_UUID',
-          userId: 'YOUR_USER_ID',
-          action: 'view_card_detail' //or any other actions defined above
-        }
-      }), sdkOrigin);
-    }
-
-    if (data.eventName === 'SDK_FLOW_RESULT') {
-      console.log(data.flow, data.status);
-    }
-  } catch (_) {}
+  if (data.eventName === 'SIMPLIFI_SDK_READY') {
+    send({ eventName: 'SIMPLIFI_SDK_CONFIG', payload: { token: await mintSdkToken(userId), userId, action: 'card_dashboard' } });
+  }
+  if (data.eventName === 'SDK_REQUEST_FRESH_TOKEN') {
+    send({ eventName: 'SDK_FRESH_TOKEN_RESULT', requestId: data.requestId, token: await mintSdkToken(userId) });
+  }
+  if (data.eventName === 'SIMPLIFI_SDK_RESIZE') {
+    frame.style.height = `${data.height}px`;
+  }
 });
 ```
 
-## Security Notes
+## Biometrics (optional)
 
-- Always set `targetOrigin` to the SDK origin when calling `postMessage` — never `"*"`.
-- Always validate `e.origin` on all incoming messages before processing.
-- `?platform=webview` is required for Flutter — without it the SDK will not dispatch any events in a WebView context.
-- Never log the `token` field from the config payload.
+The dashboard can let the user sign in with Face ID / fingerprint. It only does so when your config includes `deviceId` and `biometricSupported: "true"` and your app answers the two biometric messages. Without them the user signs in with their MPIN or an OTP.
+
+How to set it up is explained in **Biometrics with the SimpliFi SDK**. The same setup works for the KYC SDK.
+
+## Security
+
+- Mint SDK tokens only on your backend. Never ship client credentials in the app.
+- Always pass the SDK origin as `targetOrigin` to `postMessage`, never `"*"`.
+- Check `e.origin` (web) and `source` on every incoming message.
+- Never log the token.
+- Load the SDK only in a WebView you control.

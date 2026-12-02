@@ -1015,6 +1015,23 @@ webhooks:
         - 'Webhook'
       security: []
       summary: Account Provisioned webhook
+      description: |-
+        Sent to your webhook URL when SimpliFi finishes, or fails, opening the account you requested with **Request account opening** for a KYC-approved user.
+
+        - **requestStatus = SUCCESS**: the account is ready. You can now issue cards to the user with **Create a Card**.
+        - **requestStatus = FAILURE**: provisioning failed. `errorCode` is set, and `errorMessage` when available.
+
+        | errorCode | Meaning |
+        |---|---|
+        | `KYC_NOT_APPROVED` | Account opening was attempted for a user whose KYC is not approved. |
+        | `MAWARID_CONFIG_MISSING` | The company's account provider configuration is missing. Contact SimpliFi. |
+        | `MAWARID_LEADGEN_FAILED` | The request to the account provider failed or was rejected. `errorMessage` carries the error text. |
+        | `MAWARID_LEADGEN_BLANK_IBAN` | The account provider returned no IBAN. |
+        | `MAWARID_LEADGEN_STORED_RESPONSE_MISSING`, `MAWARID_LEADGEN_STORED_RESPONSE_MALFORMED` | The provider response could not be read. Contact SimpliFi. |
+        | `MAWARID_CURRENCY_INVALID` | The account currency is not configured for your company. Contact SimpliFi. |
+        | Numeric SimpliFi error code (e.g. `99997`) | Internal setup failed after the account was opened. Contact SimpliFi with the `requestUuid`. |
+
+        On FAILURE, `eventPayload.currency` may be missing.
       parameters:
         - $ref: '#/components/parameters/webhookTimestampParam'
         - $ref: '#/components/parameters/webhookSignatureParam'
@@ -2099,47 +2116,16 @@ components:
             eventPayload:
               type: object
               description: |-
-                Confirms account provisioning is complete. Published once the full internal
-                hierarchy required for the account (issuer registration, processor registration,
-                processor mapping, funding source, default card program) has been found or created.
+                Sent when SimpliFi finishes, or fails, opening the account for a user whose KYC was approved. Use requestStatus on the envelope: SUCCESS means the account is ready and you can issue cards to the user. FAILURE means provisioning failed; errorCode and errorMessage explain why.
               properties:
-                accountId:
-                  type: string
-                  description: This field contains the IBAN of the provisioned account.
-                  example: 'AE070331234567890123456'
-                companyUuid:
-                  $ref: '#/components/schemas/CompanyUuidParameter'
                 userUuid:
                   $ref: '#/components/schemas/UserUuidParameter'
                 currency:
                   type: string
-                  description: This field contains the currency of the provisioned account.
+                  description: Currency of the provisioned account. Present on success; may be missing on failure.
                   example: 'AED'
-                processorMappingUuid:
-                  $ref: '#/components/schemas/ProcessorMappingUuidParameter'
-                defaultCardProgramUuid:
-                  type: string
-                  description: This field contains the unique identifier of the default card program assigned to the account.
-                  example: 'c1a2e3f4-5b6c-47d8-9e0f-1a2b3c4d5e6f'
-                status:
-                  type: string
-                  description: This field contains the status of the account provisioning request.
-                  example: 'COMPLETED'
-                  enum:
-                    - COMPLETED
-                    - FAILED
-                failureCode:
-                  type: string
-                  description: |-
-                    This field is only present when `status` is `FAILED`. It contains the name of the
-                    internal exception that caused the failure (e.g. `EntityNotFoundException`,
-                    `ValidationException`) and is not a fixed set of codes.
-                  example: 'EntityNotFoundException'
               required:
-                - accountId
-                - companyUuid
                 - userUuid
-                - status
           required:
             - eventType
             - eventPayload
