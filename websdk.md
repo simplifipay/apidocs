@@ -71,16 +71,9 @@ Never send the config before `SIMPLIFI_SDK_READY`; the message is lost.
 | `textColor` | `#0F172A` | Main text colour. |
 | `borderRadius` | `12px` | Corner radius of buttons and cards. |
 | `companyName` | `Acme` | Your brand name, shown on the card tiles. |
-| `fontUrl` | `https://assets.example.com/brand.woff2` | Your brand font. See [Custom font](#custom-font). |
-| `fontFamily` | `Mulish` | Fallback font: `Mulish` (default), `System` or `Arial`. |
+| `fontFamily` | `Mulish` | Font: `Mulish` (default), `System` or `Arial`. |
 | `deviceId` | `<stable per-install id>` | Required for biometrics. |
 | `biometricSupported` | `"true"` | Required for biometrics. A string, not a boolean. |
-
-### Custom font
-
-- `fontUrl` must be a direct **HTTPS** link to a font file (WOFF2 recommended). The font server must allow the SDK origin through CORS.
-- One file is loaded and used for all SDK text. Bold text uses the same file.
-- Until the font loads, or if it fails, the SDK uses `fontFamily`, so the screens always render.
 
 ## Messages
 
