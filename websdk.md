@@ -102,20 +102,74 @@ Reply within **15 seconds**, using the same `requestId` or `jti`.
 
 ## Flutter (WebView) integration
 
-Use the same setup as the KYC SDK guide (`webview_flutter`, the `SimplifiSDKChannel` channel, the listener re-injected on every page load, and `?platform=webview`). Only the config changes:
-
-```dart
-await postToSdk({
-  'eventName': 'SIMPLIFI_SDK_CONFIG',
-  'payload': {
-    'token': await backend.mintSdkToken(userId),
-    'userId': userId,
-    'action': 'card_dashboard',
-  },
-});
+```yaml
+dependencies:
+  webview_flutter: ^4.0.0
 ```
 
-The SDK handles its own screens and back navigation. Your app's back button should close the WebView, not step through SDK screens.
+```dart
+final sdkUrl = 'https://{env}-virtualcard.simplifipay.com/simplifi-sdk/';
+final sdkOrigin = Uri.parse(sdkUrl).origin;
+late final WebViewController controller;
+bool configSent = false;
+
+void initSdk() {
+  controller = WebViewController()
+    ..setJavaScriptMode(JavaScriptMode.unrestricted)
+    ..addJavaScriptChannel('SimplifiSDKChannel', onMessageReceived: onSdkMessage)
+    ..setNavigationDelegate(NavigationDelegate(
+      // Re-inject after every page load.
+      onPageFinished: (_) => controller.runJavaScript('''
+        window.addEventListener("message", function (e) {
+          if (e.origin !== "$sdkOrigin") return;
+          try {
+            SimplifiSDKChannel.postMessage(typeof e.data === "string" ? e.data : JSON.stringify(e.data));
+          } catch (err) {}
+        });
+      '''),
+    ))
+    ..loadRequest(Uri.parse('$sdkUrl?platform=webview'));
+}
+
+Future<void> postToSdk(Map<String, dynamic> message) =>
+    controller.runJavaScript('window.postMessage(${jsonEncode({'source': 'simplifi-parent', ...message})}, "$sdkOrigin");');
+
+Future<void> onSdkMessage(JavaScriptMessage message) async {
+  final data = jsonDecode(message.message) as Map<String, dynamic>;
+  if (data['source'] != 'simplifi-sdk') return;
+
+  switch (data['eventName']) {
+    case 'SIMPLIFI_SDK_READY':
+      if (configSent) return;
+      configSent = true;
+      await postToSdk({
+        'eventName': 'SIMPLIFI_SDK_CONFIG',
+        'payload': {
+          'token': await backend.mintSdkToken(userId), // minted on your backend
+          'userId': userId,
+          'action': 'card_dashboard',
+        },
+      });
+    case 'SDK_REQUEST_FRESH_TOKEN':
+      await postToSdk({
+        'eventName': 'SDK_FRESH_TOKEN_RESULT',
+        'requestId': data['requestId'],
+        'token': await backend.mintSdkToken(userId),
+      });
+    case 'SDK_FLOW_RESULT':
+      // data['flow'], data['status'] (SUCCESS / FAILURE), data['message'].
+      break;
+    case 'SIMPLIFI_SDK_CONFIG_ERROR':
+    case 'SIMPLIFI_SDK_ERROR':
+      // Show an error state and log data['errorCode'] / data['message'].
+      break;
+  }
+}
+```
+
+- `?platform=webview` is required in a WebView. Without it the SDK sends no events (`SIMPLIFI_SDK_READY`, results, token refresh) to your app.
+- Register the `SimplifiSDKChannel` channel and re-inject the listener on **every** page load.
+- The SDK handles its own screens and back navigation. Your app's back button should close the WebView, not step through SDK screens.
 
 ## Web (iframe) integration
 

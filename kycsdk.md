@@ -228,7 +228,7 @@ Future<void> onSdkMessage(JavaScriptMessage message) async {
 
 WebView checklist:
 
-- Always load with `?platform=webview`. Without it, the provider step cannot complete and no messages reach your app.
+- `?platform=webview` is required in a WebView. Without it the SDK sends no events (`SIMPLIFI_SDK_READY`, results, token refresh) to your app.
 - Register the `SimplifiSDKChannel` channel and re-inject the listener on **every** page load.
 - Don't intercept or block navigation to the provider or back to the SDK. If your WebView restricts origins, allow the SDK origin and the provider's host.
 - Don't clear cookies or storage for this WebView during the flow.
