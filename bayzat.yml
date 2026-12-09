@@ -2332,6 +2332,12 @@ components:
           $ref: '#/components/schemas/TransactionUuidParameter'
         transactionId:
           $ref: '#/components/schemas/TransactionIdParameter'
+        transactionReferenceUuid:
+          type: string
+          description: |-
+            This is a unique identifier of the related transaction
+            If there is no related transaction, this field will be null
+          example: 'f0888e10-43e3-4686-9c79-256633d79559'
         cardUuid:
           type: string
           description: This is a unique identifier of the card.
