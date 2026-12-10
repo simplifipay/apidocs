@@ -2053,24 +2053,22 @@ components:
                   description: This field contains the unique identifier of raise funding
                 companyUuid:
                   $ref: '#/components/schemas/CompanyUuidParameter'
-                amount:
-                  type: number
-                  format: decimal
-                  description: The amount which has been `LOAD` or `UNLOAD` in this raise funding
-                  example: 10000.45
+                cardProgramUuid:
+                  type: string
+                  description: This field contains the unique identifier of the card program assigned to the account.
+                  example: '99342644-ced5-48e3-b1fe-3a0af09d49f4'
                 transactionType:
                   type: string
                   description: This field tells if the transaction is of `LOAD` or `UNLOAD`
                   example: LOAD
                   enum:
-                    - CREDIT
+                    - LOAD
                     - UNLOAD
                 fundingStatus:
                   type: string
                   description: This field contains the status of the raise funding
                   example: 'APPROVED'
                   enum:
-                    - PENDING
                     - ACKNOWLEDGED
                     - APPROVED
                     - REJECTED
@@ -2080,7 +2078,6 @@ components:
                   example: 'NA'
               required:
                 - fundingRequestUuid
-                - amount
                 - transactionType
                 - fundingStatus
           required:
