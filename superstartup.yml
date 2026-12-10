@@ -716,10 +716,6 @@ paths:
       description: |-
         This endpoint creates a new rule group on a Card.
         Following are the properties of this endpoint.
-        
-        <Accordion title="Webhook Success" defaultOpen={false} icon="material-two-tone-webhook">
-          <DataSchema id="13734974" />
-        </Accordion>
       parameters:
         - $ref: '#/components/parameters/jwtTokenParam'
         - $ref: '#/components/parameters/requestUuidParam'
@@ -763,10 +759,6 @@ paths:
       description: |-
         This endpoint updates an existing rule group on a Card.
         Following are the properties of this endpoint.
-        
-        <Accordion title="Webhook Success" defaultOpen={false} icon="material-two-tone-webhook">
-          <DataSchema id="13734975" />
-        </Accordion>
       parameters:
         - $ref: '#/components/parameters/jwtTokenParam'
         - $ref: '#/components/parameters/requestUuidParam'
@@ -968,6 +960,24 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
 
 webhooks:
+  accountProvisioned:
+    post:
+      tags:
+        - 'Webhook'
+      security: []
+      summary: Account Provisioned webhook
+      parameters:
+        - $ref: '#/components/parameters/webhookTimestampParam'
+        - $ref: '#/components/parameters/webhookSignatureParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsumerAccountProvisionedWebhook'
+      responses:
+        '200':
+          $ref: '#/components/responses/WebhookSuccessResponse'
+
   cardActivation:
     post:
       tags:
@@ -1071,6 +1081,58 @@ webhooks:
         '200':
           $ref: '#/components/responses/WebhookSuccessResponse'
 
+  ruleGroupCreation:
+    post:
+      tags:
+        - 'Webhook'
+      security: [ ]
+      summary: Rule Group Creation Success webhook
+      parameters:
+        - $ref: '#/components/parameters/webhookTimestampParam'
+        - $ref: '#/components/parameters/webhookSignatureParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleGroupCreationWebhook'
+      responses:
+        '200':
+          $ref: '#/components/responses/WebhookSuccessResponse'
+  ruleGroupUpdation:
+    post:
+      tags:
+        - 'Webhook'
+      security: [ ]
+      summary: Rule Group Update Success webhook
+      parameters:
+        - $ref: '#/components/parameters/webhookTimestampParam'
+        - $ref: '#/components/parameters/webhookSignatureParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleGroupUpdationWebhook'
+      responses:
+        '200':
+          $ref: '#/components/responses/WebhookSuccessResponse'
+  ruleGroupDeletion:
+    post:
+      tags:
+        - 'Webhook'
+      security: [ ]
+      summary: Rule Group Delete Success webhook
+      parameters:
+        - $ref: '#/components/parameters/webhookTimestampParam'
+        - $ref: '#/components/parameters/webhookSignatureParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleGroupDeletionWebhook'
+      responses:
+        '200':
+          $ref: '#/components/responses/WebhookSuccessResponse'
+
   cardHolderCreation:
     post:
       tags:
@@ -1128,7 +1190,7 @@ webhooks:
       tags:
         - 'Webhook'
       security: []
-      summary: Raise funding webhook
+      summary: Raise Funding webhook
       parameters:
         - $ref: '#/components/parameters/webhookTimestampParam'
         - $ref: '#/components/parameters/webhookSignatureParam'
@@ -1137,24 +1199,6 @@ webhooks:
           application/json:
             schema:
               $ref: '#/components/schemas/RaiseFundingWebhook'
-      responses:
-        '200':
-          $ref: '#/components/responses/WebhookSuccessResponse'
-
-  accountProvisioned:
-    post:
-      tags:
-        - 'Webhook'
-      security: []
-      summary: Account Provisioned webhook
-      parameters:
-        - $ref: '#/components/parameters/webhookTimestampParam'
-        - $ref: '#/components/parameters/webhookSignatureParam'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ConsumerAccountProvisionedWebhook'
       responses:
         '200':
           $ref: '#/components/responses/WebhookSuccessResponse'
@@ -1768,8 +1812,11 @@ components:
         CARD_HOLDER_UPDATION,
         CARD_HOLDER_DELETION,
 
-        TRANSACTION,
-        TRANSACTION_ENRICHMENT
+        RAISE_FUNDING_SOURCE,
+
+        RULE_GROUP_CREATION,
+        RULE_GROUP_UPDATION,
+        RULE_GROUP_DELETION
       ]
     WebhookEventModel:
       type: object
@@ -2221,6 +2268,66 @@ components:
               example: 'CARD_HOLDER_DELETION'
             eventPayload:
               $ref: '#/components/schemas/UserWebhook'
+          required:
+            - eventType
+            - eventPayload
+
+    RuleGroupWebhook:
+      type: object
+      properties:
+        thirdPartyId:
+          type: string
+          description: This is a unique identifier for the Account ID of funding source (wallet)
+          example: '885180627'
+        ruleGroupUuid:
+          type: string
+          description: |-
+            This field contains the system generated unique identifier for the rule group
+            that was created using the Rule Group API.
+          example: 'aad555d8-5fd9-417e-8474-a11d2b09233a'
+      required:
+        - thirdPartyId
+        - ruleGroupUuid
+
+    RuleGroupCreationWebhook:
+      allOf:
+        - $ref: '#/components/schemas/Webhook'
+        - type: object
+          properties:
+            eventType:
+              type: string
+              description: 'RULE_GROUP_CREATION'
+              example: 'RULE_GROUP_CREATION'
+            eventPayload:
+              $ref: '#/components/schemas/RuleGroupWebhook'
+          required:
+            - eventType
+            - eventPayload
+    RuleGroupUpdationWebhook:
+      allOf:
+        - $ref: '#/components/schemas/Webhook'
+        - type: object
+          properties:
+            eventType:
+              type: string
+              description: 'RULE_GROUP_UPDATION'
+              example: 'RULE_GROUP_UPDATION'
+            eventPayload:
+              $ref: '#/components/schemas/RuleGroupWebhook'
+          required:
+            - eventType
+            - eventPayload
+    RuleGroupDeletionWebhook:
+      allOf:
+        - $ref: '#/components/schemas/Webhook'
+        - type: object
+          properties:
+            eventType:
+              type: string
+              description: 'RULE_GROUP_DELETION'
+              example: 'RULE_GROUP_DELETION'
+            eventPayload:
+              $ref: '#/components/schemas/RuleGroupWebhook'
           required:
             - eventType
             - eventPayload
