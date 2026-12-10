@@ -997,6 +997,10 @@ webhooks:
         - 'Webhook'
       security: []
       summary: Raise funding webhook
+      description: |-
+        Sent to your webhook URL after the customer loads their wallet IBAN. First, the customer
+        loads the wallet IBAN manually. SimpliFi then sends `ACKNOWLEDGED`, followed by `APPROVED`
+        if the load succeeds or `REJECTED` if it fails.
       parameters:
         - $ref: '#/components/parameters/webhookTimestampParam'
         - $ref: '#/components/parameters/webhookSignatureParam'
@@ -2053,33 +2057,39 @@ components:
                   description: This field contains the unique identifier of raise funding
                 companyUuid:
                   $ref: '#/components/schemas/CompanyUuidParameter'
+                cardProgramUuid:
+                  type: string
+                  description: This field contains the unique identifier of the card program
+                  example: 'c83d26ed-f093-4e43-b81b-35884f068d4b'
                 amount:
-                  type: number
-                  format: decimal
-                  description: The amount which has been `LOAD` or `UNLOAD` in this raise funding
-                  example: 10000.45
+                  type: string
+                  description: This field is always sent as the string `"null"`
+                  example: 'null'
                 transactionType:
                   type: string
-                  description: This field tells if the transaction is of `LOAD` or `UNLOAD`
+                  description: This field tells if the transaction is of `LOAD` or `UNLOAD`. Only `LOAD` is functioning.
                   example: LOAD
                   enum:
-                    - CREDIT
-                    - UNLOAD
+                    - LOAD
                 fundingStatus:
                   type: string
                   description: This field contains the status of the raise funding
                   example: 'APPROVED'
                   enum:
-                    - PENDING
                     - ACKNOWLEDGED
                     - APPROVED
                     - REJECTED
                 description:
                   type: string
-                  description: This field contains any comments related to raise funding
+                  description: No comments are sent. This field is always `NA`.
                   example: 'NA'
+                receiptDateTime:
+                  type: string
+                  description: This field is always empty
+                  example: ''
               required:
                 - fundingRequestUuid
+                - cardProgramUuid
                 - amount
                 - transactionType
                 - fundingStatus
