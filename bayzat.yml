@@ -3052,14 +3052,9 @@ components:
       enum: [
         CARD_ACTIVATION,
         CARD_ISSUANCE,
-        CARD_PIN_SETUP,
-        CARD_RENEWED,
         CARD_STATUS_CHANGE,
-        CARD_TYPE_CHANGE,
 
-        CARD_LOAD,
-        CARD_UNLOAD,
-        CARD_TO_CARD_TRANSFER,
+        CARD_SHIPMENT_STATUS_CHANGED,
 
         CARD_HOLDER_CREATION,
         CARD_HOLDER_UPDATION,
@@ -3069,7 +3064,6 @@ components:
         CARD_PROGRAM_UPDATION,
         CARD_PROGRAM_STATUS_CHANGE,
 
-        FUNDS_TRANSFER,
         RAISE_FUNDING_SOURCE,
 
         RULE_GROUP_CREATION,
@@ -3079,9 +3073,7 @@ components:
         CARD_CONTROL_UPDATION,
         SET_MCC,
 
-        TRANSACTION,
-        TRANSACTION_ENRICHMENT,
-        FEES_APPLY
+        TRANSACTION
       ]
     WebhookEventModel:
       type: object
