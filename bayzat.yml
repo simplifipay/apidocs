@@ -1180,7 +1180,7 @@ paths:
         The request is processed asynchronously and the result is sent as a `SET_MCC` webhook.
 
         <Accordion title="Webhook Success" defaultOpen={false} icon="material-two-tone-webhook">
-          <DataSchema id="19369355" />
+          <DataSchema id="19376949" />
         </Accordion>
       parameters:
         - $ref: '#/components/parameters/jwtTokenParam'
