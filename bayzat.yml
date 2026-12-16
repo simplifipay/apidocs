@@ -1729,6 +1729,27 @@ webhooks:
       responses:
         '200':
           $ref: '#/components/responses/WebhookSuccessResponse'
+  cardShipmentStatusChange:
+    post:
+      tags:
+        - 'Webhook'
+      security: [ ]
+      summary: Card Shipment Status Change webhook
+      description: |-
+        Sent when the status of a card shipment changes.
+        The `eventPayload` identifies the card and provides shipment tracking details.
+      parameters:
+        - $ref: '#/components/parameters/webhookTimestampParam'
+        - $ref: '#/components/parameters/webhookSignatureParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardShipmentStatusChangeWebhook'
+      responses:
+        '200':
+          $ref: '#/components/responses/WebhookSuccessResponse'
+
 
   ruleGroupCreationSuccess:
     post:
@@ -3194,6 +3215,35 @@ components:
           - Debit Surcharge
           - Credit Surcharge
           - Fees
+    CardShipmentTrackingStatusParameter:
+      type: string
+      description: |-
+        This field defines the Shipment's tracking status. Statuses are
+          - `RECORD_CREATED` — A shipment record was created.
+          - `PICKUP_ARRANGED` — The carrier scheduled pickup.
+          - `PICKUP_CANCELLED` — The scheduled pickup was canceled.
+          - `PICKED_UP` — The carrier collected the shipment from the shipper.
+          - `IN_TRANSIT` — The shipment is in transit.
+          - `OUT_FOR_DELIVERY` — The shipment is with a delivery agent for delivery.
+          - `DELIVERED` — The shipment was delivered.
+          - `ON_HOLD` — The shipment is on hold.
+          - `RETURNED_TO_SHIPPER` — The shipment was returned to the shipper.
+          - `LOST` — The shipment was reported lost.
+          - `CONFISCATED` — Authorities confiscated the shipment.
+          - `GENERAL_UPDATE` — A general tracking update was recorded.
+      enum:
+        - RECORD_CREATED
+        - PICKUP_ARRANGED
+        - PICKUP_CANCELLED
+        - PICKED_UP
+        - IN_TRANSIT
+        - OUT_FOR_DELIVERY
+        - DELIVERED
+        - ON_HOLD
+        - RETURNED_TO_SHIPPER
+        - LOST
+        - CONFISCATED
+        - GENERAL_UPDATE
 
     WebhookSuccess:
       type: object
@@ -3636,6 +3686,51 @@ components:
                 - status
                 - userUuid
                 - cardUuid
+    CardShipmentStatusChangeWebhook:
+      allOf:
+        - $ref: '#/components/schemas/WebhookSuccess'
+        - type: object
+          properties:
+            eventType:
+              type: string
+              description: 'CARD_SHIPMENT_STATUS_CHANGED'
+              example: 'CARD_SHIPMENT_STATUS_CHANGED'
+            eventPayload:
+              type: object
+              properties:
+                cardUuid:
+                  $ref: '#/components/schemas/CardUuidParameter'
+                provider:
+                  type: string
+                  description: Shipment provider
+                  example: 'Aramex'
+                trackingNumber:
+                  type: string
+                  description: Shipment tracking number
+                  example: '50964382394'
+                status:
+                  $ref: '#/components/schemas/CardShipmentTrackingStatusParameter'
+                description:
+                  type: string
+                  description: Current shipment's status description
+                  example: 'Out for delivery'
+                previousStatus:
+                  $ref: '#/components/schemas/CardShipmentTrackingStatusParameter'
+                location:
+                  type: string
+                  description: Current shipment's location
+                  example: 'Dubai, United Arab Emirates'
+                eventTime:
+                  type: string
+                  description: Current shipment's timestamp
+                  example: '2026-12-16T08:30:00Z'
+              required:
+                - cardUuid
+                - provider
+                - trackingNumber
+                - status
+                - description
+                - eventTime
 
     RuleGroupCreationWebhook:
       type: object
