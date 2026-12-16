@@ -1210,7 +1210,6 @@ paths:
                   - $ref: '#/components/schemas/Error10001'
                   - $ref: '#/components/schemas/Error30004'
                   - $ref: '#/components/schemas/Error35024'
-                  - $ref: '#/components/schemas/Error35027'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
 
@@ -5003,19 +5002,6 @@ components:
           type: string
           description: |-
             Amount cannot be negative
-      required:
-        - errorCode
-        - errorMessage
-    Error35027:
-      type: object
-      properties:
-        errorCode:
-          type: integer
-          example: 35027
-        errorMessage:
-          type: string
-          description: |-
-            Operation Not Allowed.
       required:
         - errorCode
         - errorMessage
