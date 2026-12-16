@@ -2622,6 +2622,44 @@ components:
       enum:
         - VIRTUAL
         - PHYSICAL
+    AddressModel:
+      type: object
+      description: |-
+        Represents a physical address, including its street address and other location details.
+        This is a required field if the `InstrumentType` is `PHYSICAL`
+      properties:
+        streetAddress:
+          type: string
+          example: "Office 405, Al Thuraya Tower 1, Dubai Media City"
+          description: Street address where the physical card will be delivered.
+        cityCode:
+          type: string
+          example: DXB
+          description: Code identifying the city in the delivery address.
+        stateCode:
+          type: string
+          example: DU
+          description: Code identifying the state or province in the delivery address.
+        countryCode:
+          type: string
+          example: ARE
+          description: Code identifying the country in the delivery address.
+        postalCode:
+          type: string
+          example: "00000"
+          description: Postal code for the delivery address.
+        pocName:
+          type: string
+          example: Mariam Al Mansoori
+          description: Name of the person to contact about the delivery.
+        pocPhone:
+          type: string
+          example: "+971501234567"
+          description: Phone number of the person to contact about the delivery.
+        pocEmail:
+          type: string
+          example: mariam.al.mansoori@simplifipay.com
+          description: Email address of the person to contact about the delivery.
     CardRequestModel:
       type: object
       properties:
@@ -2640,6 +2678,8 @@ components:
           example: '56db03b7-29ef-46e3-82ad-68b94abb051f'
         instrument:
           $ref: '#/components/schemas/InstrumentType'
+        address:
+          $ref: '#/components/schemas/AddressModel'
       required:
         - userUuid
         - instrument
