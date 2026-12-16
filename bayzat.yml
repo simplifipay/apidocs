@@ -1131,6 +1131,88 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
 
+  /v1/card/{uuid}/mcc:
+    get:
+      tags:
+        - 'Card'
+      summary: Get MCC Controls on Card
+      description: |-
+        This endpoint retrieves the Merchant Category Code (MCC) controls currently set on a Card.
+        If no MCC controls are set on the Card, the endpoint returns 200 with an empty object: `{}`
+      parameters:
+        - $ref: '#/components/parameters/jwtTokenParam'
+        - $ref: '#/components/parameters/requestUuidParam'
+        - name: uuid
+          in: path
+          schema:
+            type: string
+          description: |-
+            This field contains a unique identifier of the card.
+          required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardMccModel'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Error30004'
+                  - $ref: '#/components/schemas/Error35024'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      tags:
+        - 'Card'
+      summary: Set MCC Controls on Card
+      description: |-
+        This endpoint sets, updates or removes the Merchant Category Code (MCC) controls on a Card.
+
+        - `allow: true` allows only the listed MCCs, `allow: false` blocks the listed MCCs.
+        - Each request replaces the MCC controls previously set on the Card.
+        - Send an empty `mcc` list to remove the MCC controls.
+
+        The request is processed asynchronously and the result is sent as a `SET_MCC` webhook.
+
+        <Accordion title="Webhook Success" defaultOpen={false} icon="material-two-tone-webhook">
+          <DataSchema id="19369355" />
+        </Accordion>
+      parameters:
+        - $ref: '#/components/parameters/jwtTokenParam'
+        - $ref: '#/components/parameters/requestUuidParam'
+        - name: uuid
+          in: path
+          schema:
+            type: string
+          description: |-
+            This field contains a unique identifier of the card.
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardMccModel'
+      responses:
+        '202':
+          description: OK
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Error10001'
+                  - $ref: '#/components/schemas/Error30004'
+                  - $ref: '#/components/schemas/Error35024'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
   /v1/card-program/card-control/{uuid}:
     get:
       tags:
@@ -1702,6 +1784,27 @@ webhooks:
           application/json:
             schema:
               $ref: '#/components/schemas/RuleGroupDeletionSuccessWebhook'
+      responses:
+        '200':
+          $ref: '#/components/responses/WebhookSuccessResponse'
+
+  setMccSuccess:
+    post:
+      tags:
+        - 'Webhook'
+      security: [ ]
+      summary: Set MCC Success webhook
+      description: |-
+        When setting, updating or removing the MCC controls on a card is a success, `eventPayload`
+        will have all the required values.
+      parameters:
+        - $ref: '#/components/parameters/webhookTimestampParam'
+        - $ref: '#/components/parameters/webhookSignatureParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetMccSuccessWebhook'
       responses:
         '200':
           $ref: '#/components/responses/WebhookSuccessResponse'
@@ -2947,6 +3050,7 @@ components:
         RULE_GROUP_DELETION,
 
         CARD_CONTROL_UPDATION,
+        SET_MCC,
 
         TRANSACTION,
         TRANSACTION_ENRICHMENT,
@@ -3588,6 +3692,58 @@ components:
               example: 'RULE_GROUP_DELETION'
             eventPayload:
               $ref: '#/components/schemas/RuleGroupCreationWebhook'
+          required:
+            - eventType
+            - eventPayload
+
+    CardMccModel:
+      type: object
+      description: |-
+        MCC controls of a card. Both fields are required when setting the controls. Both are absent
+        in the response when no MCC controls are set on the card.
+      properties:
+        allow:
+          type: boolean
+          description: true if only the listed MCCs are allowed, false if the listed MCCs are blocked.
+          example: true
+        mcc:
+          type: array
+          description: |-
+            List of 4-digit Merchant Category Codes. Send an empty list to remove the MCC controls.
+          items:
+            type: string
+            pattern: '^[0-9]{4}$'
+          example: ['5411', '5812']
+    SetMccSuccessWebhook:
+      allOf:
+        - $ref: '#/components/schemas/WebhookSuccess'
+        - type: object
+          properties:
+            eventType:
+              type: string
+              description: 'SET_MCC'
+              example: 'SET_MCC'
+            eventPayload:
+              type: object
+              properties:
+                cardUuid:
+                  type: string
+                  description: This field contains a unique identifier of the card.
+                  example: '3f1c2a7e-5b4d-4c8a-9e21-7d6b0a1f9c34'
+                allow:
+                  type: boolean
+                  description: true if only the listed MCCs are allowed, false if the listed MCCs are blocked.
+                  example: true
+                mcc:
+                  type: array
+                  description: List of 4-digit Merchant Category Codes set on the card.
+                  items:
+                    type: string
+                  example: ['5411', '5812']
+              required:
+                - cardUuid
+                - allow
+                - mcc
           required:
             - eventType
             - eventPayload
