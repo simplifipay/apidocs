@@ -1155,9 +1155,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CardMccResponseModel'
+                $ref: '#/components/schemas/CardMccModel'
         '400':
           description: Bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Error30004'
+                  - $ref: '#/components/schemas/Error35024'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
@@ -1191,12 +1197,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CardMccRequestModel'
+              $ref: '#/components/schemas/CardMccModel'
       responses:
         '202':
           description: OK
         '400':
           description: Bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Error10001'
+                  - $ref: '#/components/schemas/Error30004'
+                  - $ref: '#/components/schemas/Error35024'
+                  - $ref: '#/components/schemas/Error35027'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
 
@@ -3683,26 +3697,11 @@ components:
             - eventType
             - eventPayload
 
-    CardMccRequestModel:
+    CardMccModel:
       type: object
-      properties:
-        allow:
-          type: boolean
-          description: true to allow only the listed MCCs, false to block the listed MCCs.
-          example: true
-        mcc:
-          type: array
-          description: |-
-            List of 4-digit Merchant Category Codes. Send an empty list to remove the MCC controls.
-          items:
-            type: string
-            pattern: '^[0-9]{4}$'
-          example: ['5411', '5812']
-      required:
-        - allow
-        - mcc
-    CardMccResponseModel:
-      type: object
+      description: |-
+        MCC controls of a card. Both fields are required when setting the controls. Both are absent
+        in the response when no MCC controls are set on the card.
       properties:
         allow:
           type: boolean
@@ -3710,7 +3709,8 @@ components:
           example: true
         mcc:
           type: array
-          description: List of 4-digit Merchant Category Codes currently set on the card.
+          description: |-
+            List of 4-digit Merchant Category Codes. Send an empty list to remove the MCC controls.
           items:
             type: string
             pattern: '^[0-9]{4}$'
@@ -5003,6 +5003,19 @@ components:
           type: string
           description: |-
             Amount cannot be negative
+      required:
+        - errorCode
+        - errorMessage
+    Error35027:
+      type: object
+      properties:
+        errorCode:
+          type: integer
+          example: 35027
+        errorMessage:
+          type: string
+          description: |-
+            Operation Not Allowed.
       required:
         - errorCode
         - errorMessage
